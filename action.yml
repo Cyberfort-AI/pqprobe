@@ -1,0 +1,31 @@
+name: "pqprobe — post-quantum TLS check"
+description: "Check endpoints for hybrid post-quantum key exchange (X25519MLKEM768), TLS 1.3, disabled TLS 1.0/1.1 and a valid certificate"
+author: "Cyberfort"
+branding:
+  icon: "shield"
+  color: "blue"
+inputs:
+  targets:
+    description: "Space-separated list of host[:port] targets"
+    required: true
+  fail:
+    description: "Fail the step if any target does not meet the criteria"
+    required: false
+    default: "true"
+  timeout:
+    description: "Per-handshake timeout"
+    required: false
+    default: "10s"
+runs:
+  using: "composite"
+  steps:
+    - uses: actions/setup-go@v5
+      with:
+        go-version: "1.24"
+    - shell: bash
+      run: go build -o "$RUNNER_TEMP/pqprobe" "$GITHUB_ACTION_PATH"
+    - shell: bash
+      run: |
+        args=(-format text -timeout "${{ inputs.timeout }}")
+        if [ "${{ inputs.fail }}" = "true" ]; then args+=(-fail); fi
+        "$RUNNER_TEMP/pqprobe" "${args[@]}" ${{ inputs.targets }}
